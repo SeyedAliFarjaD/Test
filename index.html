@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Merge Tactics - Genshin Impact Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            background: linear-gradient(90deg, #e94560, #0f3460);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .level-info {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .energy-bar {
+            width: 300px;
+            height: 30px;
+            background: #333;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .energy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f39c12, #e74c3c);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .battlefield {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            min-height: 400px;
+        }
+
+        .slot {
+            aspect-ratio: 1;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed rgba(255,255,255,0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .slot:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.4);
+        }
+
+        .slot.enemy {
+            border-color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .card {
+            width: 90%;
+            height: 90%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            cursor: grab;
+            transition: transform 0.2s ease;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .card-image {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .card-name {
+            font-size: 0.8em;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 3px;
+        }
+
+        .card-stats {
+            display: flex;
+            gap: 10px;
+            font-size: 0.7em;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .faction-anemo { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .faction-pyro { background: linear-gradient(135deg, #fd79a8, #e84393); }
+        .faction-hydro { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .faction-electro { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+        .faction-cryo { background: linear-gradient(135deg, #dfe6e9, #b2bec3); }
+        .faction-geo { background: linear-gradient(135deg, #fdcb6e, #f39c12); }
+        .faction-dendro { background: linear-gradient(135deg, #00b894, #00cec9); }
+
+        .card-deck {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            min-height: 150px;
+            flex-wrap: wrap;
+        }
+
+        .deck-slot {
+            width: 100px;
+            height: 140px;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed rgba(255,255,255,0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .deck-slot:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.4);
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,184,148,0.4);
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #e94560, #0f3460);
+            color: white;
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(233,69,96,0.4);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            border: 3px solid #e94560;
+        }
+
+        .modal h2 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        .damage-indicator {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            background: #e74c3c;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            animation: floatUp 1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+        }
+
+        .health-bar {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            right: 5px;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: #2ecc71;
+            transition: width 0.3s ease;
+        }
+
+        .battle-log {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.9em;
+        }
+
+        .boss-indicator {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: #e74c3c;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>⚔️ Anime Merge Tactics ⚔️</h1>
+            <p>Genshin Impact Edition - Auto Battler</p>
+        </div>
+
+        <div class="game-info">
+            <div class="level-info">Level: <span id="level">1</span></div>
+            <div class="energy-bar">
+                <div class="energy-fill" id="energyFill" style="width: 0%;">0/10</div>
+            </div>
+            <div>Energy: <span id="energy">0</span>/10</div>
+        </div>
+
+        <div class="battlefield" id="battlefield">
+            <!-- Player slots (left side) -->
+            <div class="slot" data-slot="0"></div>
+            <div class="slot" data-slot="1"></div>
+            <div class="slot" data-slot="2"></div>
+            <div class="slot" data-slot="3"></div>
+            <div class="slot" data-slot="4"></div>
+        </div>
+
+        <div class="card-deck" id="cardDeck">
+            <!-- Cards will be generated here -->
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-start" onclick="startBattle()">Start Battle</button>
+            <button class="btn btn-next" onclick="nextLevel()" style="display: none;" id="nextBtn">Next Level</button>
+        </div>
+
+        <div class="battle-log" id="battleLog">
+            <div class="log-entry">Welcome to Anime Merge Tactics! Place your cards and start the battle.</div>
+        </div>
+    </div>
+
+    <div class="modal" id="victoryModal">
+        <div class="modal-content">
+            <h2>🎉 Victory! 🎉</h2>
+            <p>You defeated all enemies!</p>
+            <button class="btn btn-next" onclick="closeModalAndNext()">Continue</button>
+        </div>
+    </div>
+
+    <div class="modal" id="defeatModal">
+        <div class="modal-content">
+            <h2>💀 Defeat 💀</h2>
+            <p>Your team was defeated...</p>
+            <button class="btn btn-start" onclick="retryLevel()">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Data - Genshin Impact Inspired Characters
+        const characters = [
+            { id: 1, name: "Diluc", faction: "pyro", power: 8, health: 100, emoji: "🔥", cost: 3 },
+            { id: 2, name: "Venti", faction: "anemo", power: 6, health: 80, emoji: "💨", cost: 2 },
+            { id: 3, name: "Zhongli", faction: "geo", power: 7, health: 120, emoji: "🗿", cost: 3 },
+            { id: 4, name: "Raiden", faction: "electro", power: 9, health: 90, emoji: "⚡", cost: 4 },
+            { id: 5, name: "Ganyu", faction: "cryo", power: 8, health: 85, emoji: "❄️", cost: 3 },
+            { id: 6, name: "Nahida", faction: "dendro", power: 7, health: 95, emoji: "🌿", cost: 3 },
+            { id: 7, name: "Tartaglia", faction: "hydro", power: 8, health: 90, emoji: "💧", cost: 3 },
+            { id: 8, name: "Klee", faction: "pyro", power: 6, health: 70, emoji: "💥", cost: 2 },
+            { id: 9, name: "Kaeya", faction: "cryo", power: 5, health: 85, emoji: "🧊", cost: 2 },
+            { id: 10, name: "Lisa", faction: "electro", power: 6, health: 80, emoji: "🔮", cost: 2 },
+            { id: 11, name: "Barbara", faction: "hydro", power: 4, health: 100, emoji: "💙", cost: 2 },
+            { id: 12, name: "Noelle", faction: "geo", power: 5, health: 110, emoji: "🛡️", cost: 2 }
+        ];
+
+        // Enemy configurations for each level
+        const levels = [
+            { enemies: [{char: characters[7], count: 2}], boss: null },
+            { enemies: [{char: characters[8], count: 2}, {char: characters[9], count: 1}], boss: null },
+            { enemies: [{char: characters[10], count: 2}, {char: characters[11], count: 1}], boss: null },
+            { enemies: [{char: characters[0], count: 1}, {char: characters[4], count: 1}], boss: null },
+            { enemies: [{char: characters[1], count: 2}, {char: characters[5], count: 1}], boss: null },
+            { 
+                enemies: [{char: characters[2], count: 2}], 
+                boss: { ...characters[3], health: 300, power: 12, isBoss: true }
+            },
+            { 
+                enemies: [{char: characters[6], count: 2}, {char: characters[0], count: 1}], 
+                boss: { ...characters[1], health: 350, power: 13, isBoss: true }
+            },
+            { 
+                enemies: [{char: characters[4], count: 2}, {char: characters[5], count: 1}], 
+                boss: { ...characters[2], health: 400, power: 14, isBoss: true }
+            },
+            { 
+                enemies: [{char: characters[7], count: 2}, {char: characters[8], count: 2}], 
+                boss: { ...characters[6], health: 450, power: 15, isBoss: true }
+            },
+            { 
+                enemies: [{char: characters[9], count: 2}, {char: characters[10], count: 2}], 
+                boss: { ...characters[0], health: 500, power: 16, isBoss: true }
+            }
+        ];
+
+        let currentLevel = 0;
+        let energy = 0;
+        let maxEnergy = 10;
+        let playerUnits = [];
+        let enemyUnits = [];
+        let battleActive = false;
+        let battleInterval = null;
+        let selectedCard = null;
+
+        function initGame() {
+            updateEnergy();
+            generateDeck();
+            renderBattlefield();
+        }
+
+        function generateDeck() {
+            const deck = document.getElementById('cardDeck');
+            deck.innerHTML = '';
+            
+            // Give player 5 random cards
+            for (let i = 0; i < 5; i++) {
+                const randomChar = characters[Math.floor(Math.random() * characters.length)];
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'deck-slot';
+                cardDiv.onclick = () => selectCard(randomChar, cardDiv);
+                
+                const card = createCardElement(randomChar);
+                cardDiv.appendChild(card);
+                deck.appendChild(cardDiv);
+            }
+        }
+
+        function createCardElement(charData) {
+            const card = document.createElement('div');
+            card.className = `card faction-${charData.faction}`;
+            card.innerHTML = `
+                <div class="card-image">${charData.emoji}</div>
+                <div class="card-name">${charData.name}</div>
+                <div class="card-stats">
+                    <span class="stat">⚔️${charData.power}</span>
+                    <span class="stat">❤️${charData.health}</span>
+                </div>
+                <div class="health-bar"><div class="health-fill" style="width: 100%"></div></div>
+            `;
+            return card;
+        }
+
+        function selectCard(charData, element) {
+            if (battleActive) return;
+            
+            // Remove previous selection
+            document.querySelectorAll('.deck-slot').forEach(slot => {
+                slot.style.borderColor = 'rgba(255,255,255,0.2)';
+            });
+            
+            if (selectedCard === charData) {
+                selectedCard = null;
+            } else {
+                selectedCard = charData;
+                element.style.borderColor = '#e94560';
+            }
+        }
+
+        function renderBattlefield() {
+            const battlefield = document.getElementById('battlefield');
+            battlefield.innerHTML = '';
+            
+            // Create 5 slots for player units
+            for (let i = 0; i < 5; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.dataset.slot = i;
+                slot.onclick = () => placeUnit(i);
+                
+                if (playerUnits[i]) {
+                    const card = createCardElement(playerUnits[i]);
+                    if (playerUnits[i].currentHealth !== undefined) {
+                        const healthFill = card.querySelector('.health-fill');
+                        healthFill.style.width = `${(playerUnits[i].currentHealth / playerUnits[i].health) * 100}%`;
+                    }
+                    slot.appendChild(card);
+                }
+                
+                battlefield.appendChild(slot);
+            }
+        }
+
+        function placeUnit(slotIndex) {
+            if (!selectedCard || battleActive) return;
+            if (playerUnits[slotIndex]) return; // Slot already occupied
+            
+            if (energy >= selectedCard.cost) {
+                playerUnits[slotIndex] = {
+                    ...selectedCard,
+                    currentHealth: selectedCard.health,
+                    position: slotIndex
+                };
+                
+                energy -= selectedCard.cost;
+                updateEnergy();
+                renderBattlefield();
+                
+                // Generate new card
+                generateDeck();
+                selectedCard = null;
+                
+                addLog(`Placed ${selectedCard.name} on the battlefield!`);
+            } else {
+                addLog("Not enough energy!");
+            }
+        }
+
+        function setupEnemies() {
+            enemyUnits = [];
+            const levelData = levels[currentLevel];
+            
+            // Add regular enemies
+            levelData.enemies.forEach(enemyGroup => {
+                for (let i = 0; i < enemyGroup.count; i++) {
+                    enemyUnits.push({
+                        ...enemyGroup.char,
+                        currentHealth: enemyGroup.char.health,
+                        isEnemy: true
+                    });
+                }
+            });
+            
+            // Add boss if exists
+            if (levelData.boss) {
+                enemyUnits.push({
+                    ...levelData.boss,
+                    currentHealth: levelData.boss.health,
+                    isEnemy: true,
+                    isBoss: true
+                });
+            }
+        }
+
+        function updateEnergy() {
+            document.getElementById('energy').textContent = energy;
+            const energyPercent = (energy / maxEnergy) * 100;
+            document.getElementById('energyFill').style.width = `${energyPercent}%`;
+            document.getElementById('energyFill').textContent = `${energy}/${maxEnergy}`;
+        }
+
+        function startBattle() {
+            if (playerUnits.length === 0) {
+                addLog("Place at least one unit before starting!");
+                return;
+            }
+            
+            battleActive = true;
+            setupEnemies();
+            addLog("Battle started!");
+            
+            // Battle loop
+            battleInterval = setInterval(battleRound, 1000);
+        }
+
+        function battleRound() {
+            // Player units attack
+            playerUnits.forEach((unit, index) => {
+                if (unit.currentHealth > 0 && enemyUnits.length > 0) {
+                    const target = enemyUnits[Math.floor(Math.random() * enemyUnits.length)];
+                    if (target) {
+                        target.currentHealth -= unit.power;
+                        addLog(`${unit.name} deals ${unit.power} damage to ${target.name}!`);
+                        
+                        if (target.currentHealth <= 0) {
+                            addLog(`${target.name} was defeated!`);
+                            enemyUnits = enemyUnits.filter(u => u !== target);
+                        }
+                    }
+                }
+            });
+            
+            // Enemy units attack
+            enemyUnits.forEach(unit => {
+                if (unit.currentHealth > 0 && playerUnits.some(u => u.currentHealth > 0)) {
+                    const alivePlayerUnits = playerUnits.filter(u => u.currentHealth > 0);
+                    if (alivePlayerUnits.length > 0) {
+                        const target = alivePlayerUnits[Math.floor(Math.random() * alivePlayerUnits.length)];
+                        target.currentHealth -= unit.power;
+                        addLog(`${unit.name} deals ${unit.power} damage to ${target.name}!`);
+                        
+                        if (target.currentHealth <= 0) {
+                            addLog(`${target.name} was defeated!`);
+                        }
+                    }
+                }
+            });
+            
+            renderBattlefield();
+            checkBattleEnd();
+        }
+
+        function checkBattleEnd() {
+            if (enemyUnits.length === 0) {
+                endBattle(true);
+            } else if (!playerUnits.some(u => u.currentHealth > 0)) {
+                endBattle(false);
+            }
+        }
+
+        function endBattle(victory) {
+            clearInterval(battleInterval);
+            battleActive = false;
+            
+            if (victory) {
+                document.getElementById('victoryModal').style.display = 'flex';
+                if (currentLevel < levels.length - 1) {
+                    document.getElementById('nextBtn').style.display = 'block';
+                }
+            } else {
+                document.getElementById('defeatModal').style.display = 'flex';
+            }
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            document.getElementById('level').textContent = currentLevel + 1;
+            closeModal();
+            resetBattle();
+            addLog(`Starting Level ${currentLevel + 1}!`);
+        }
+
+        function retryLevel() {
+            closeModal();
+            resetBattle();
+            addLog("Retrying level...");
+        }
+
+        function closeModal() {
+            document.getElementById('victoryModal').style.display = 'none';
+            document.getElementById('defeatModal').style.display = 'none';
+        }
+
+        function closeModalAndNext() {
+            closeModal();
+            nextLevel();
+        }
+
+        function resetBattle() {
+            playerUnits = [];
+            enemyUnits = [];
+            energy = 0;
+            battleActive = false;
+            updateEnergy();
+            renderBattlefield();
+            generateDeck();
+        }
+
+        function addLog(message) {
+            const log = document.getElementById('battleLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            log.insertBefore(entry, log.firstChild);
+        }
+
+        // Initialize game
+        initGame();
+    </script>
+</body>
+</html>
